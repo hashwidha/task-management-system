@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>TaskFlow | Board &amp; Task Management System</title>
+    <!-- Font Awesome Icons: Library used for system icons like edit (pen), delete (trash), close (xmark), etc. -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" rel="stylesheet" />
+    <!-- CSS Stylesheet: Hosts standard resets, light/dark mode variables, and dashboard graphics -->
+    <link href="style.css" rel="stylesheet" />
+</head>
+
+<body>
+    <!-- 
+      APPLICATION HEADER:
+      - Contains the logo, global search input, and global utility buttons.
+      - Styled as a glassmorphic sticky header at the top of the viewport.
+    -->
+    <header>
+        <!-- Logo Branding: Displays the TaskFlow icon and gradient colored app title -->
+        <div class="logo">
+            <i class="fa-solid fa-layer-group"></i>
+            <h2>TaskFlow</h2>
+        </div>
+        <!-- 
+          SEARCH BOX:
+          - Contains an input field with id="search-input".
+          - Listeners in script.js capture 'input' events on this element to filter card titles/descriptions in real-time.
+        -->
+        <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input id="search-input" placeholder="Search tasks by title or description..." type="text" />
+        </div>
+        <!-- 
+          GLOBAL ACTIONS BAR:
+          - "New Board" button: Triggers prompts to add new boards to the system.
+          - Theme Toggle: Switches between light and dark modes by toggling the "dark-theme" class on the body.
+          - Archive Toggle: Opens a modal list of all archived cards across all boards.
+        -->
+        <div class="header-btns">
+            <!-- Header New Board Button -->
+            <button class="board-btn" id="new-board-btn">
+                <i class="fa-solid fa-plus"></i>
+                New Board
+            </button>
+            <!-- Theme Toggler Button: JavaScript listens to clicks and saves preference in localStorage -->
+            <div class="icon" id="theme-toggle" title="Toggle Theme">
+                <i class="fa-solid fa-moon"></i>
+            </div>
+            <!-- Quick Archive Toggle Button: Opens the modal containing archived tasks -->
+            <div class="icon" id="archive-toggle-btn" title="View Archive">
+                <i class="fa-solid fa-box-archive"></i>
+            </div>
+            <!-- User Profile & Sign Out dropdown controls -->
+
+        </div>
+    </header>
+    <!-- 
+      MAIN WORKSPACE GRID:
+      - Houses the Sidebar (boards selection) and the Main Canvas (kanban columns and cards).
+      - Flex layout fills the remaining height of the viewport.
+    -->
+    <div class="container">
+        <!-- 
+          SIDEBAR NAVIGATION:
+          - Contains the list of user boards and actions.
+          - Features a footer section for quick access to the Archived Tasks list.
+        -->
+        <aside>
+            <div class="sidebar-top">
+                <h3 class="sidebar-title">My Boards</h3>
+                <!-- 
+                  DYNAMIC BOARDS LIST:
+                  - JavaScript dynamically populates list items (<li>) here.
+                  - Each item represents a Board and exposes action buttons to rename or delete them.
+                -->
+                <ul id="boards-list">
+                    <!-- Dynamic Board Items are generated and appended here in script.js -->
+                </ul>
+                <!-- Add Board Button inside the sidebar -->
+                <button class="add-board" id="sidebar-add-board-btn">
+                    <i class="fa-solid fa-plus"></i> Add Board
+                </button>
+            </div>
+            <!-- Sidebar Footer: Offers alternative triggers for global settings and archives -->
+            <div class="sidebar-footer">
+                <button class="sidebar-footer-btn" id="footer-archive-btn">
+                    <i class="fa-solid fa-box-archive"></i>
+                    <span>Archived Cards</span>
+                </button>
+            </div>
+        </aside>
+        <!-- 
+          KANBAN CANVAS VIEW:
+          - Represents the active board interface.
+          - Displays the board metadata, active renaming forms, and the column container.
+        -->
+        <main>
+            <!-- 
+              BOARD CONTROL HEADER BAR:
+              - Houses the active board title display (which switches to a text input during renaming).
+              - Houses board actions (Rename, Delete) and the Label Filter toggle dropdown.
+            -->
+            <div class="board-top-bar">
+                <div class="board-info">
+                    <!-- 
+                      Static Board Title Container:
+                      - Displays active board name and a pen icon to edit.
+                    -->
+                    <div id="board-title-display" style="display: flex; align-items: center; gap: 12px;">
+                        <h2 class="board-title-text" id="board-title">Personal Board</h2>
+                        <button class="board-ctrl-btn" id="edit-board-title-btn" title="Rename Board">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                    </div>
+                    <!-- 
+                      Rename Board Form:
+                      - Appears when user clicks the edit (pen) button.
+                      - Features an input, confirmation check button, and cancellation cross button.
+                    -->
+                    <div id="board-title-edit" style="display: none; align-items: center; gap: 8px;">
+                        <input class="board-rename-input" id="board-title-input" placeholder="Board Name" type="text" />
+                        <button class="board-ctrl-btn" id="save-board-title-btn" title="Save Title">
+                            <i class="fa-solid fa-check"></i>
+                        </button>
+                        <button class="board-ctrl-btn" id="cancel-board-title-btn" title="Cancel">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <!-- Delete Active Board Button: Triggers confirmation and deletes the board -->
+                    <button class="board-ctrl-btn danger" id="delete-board-btn" title="Delete Board">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+                <!-- 
+                  FILTER CONTROLS BAR:
+                  - Toggles a dropdown overlay to filter active columns by labels/tags.
+                  - Filters cards dynamically without modifying core board state data.
+                -->
+                <div class="filter-bar">
+                    <div class="filter-dropdown-container">
+                        <!-- Dropdown Button Trigger -->
+                        <button class="filter-btn" id="filter-btn">
+                            <i class="fa-solid fa-filter"></i>
+                            <span>Filter</span>
+                        </button>
+                        <!-- 
+                          Filter Dropdown Modal Menu:
+                          - Lists checkboxes corresponding to high, medium, low, feature, and design tags.
+                          - Re-renders cards based on the selected array of checkboxes.
+                        -->
+                        <div class="filter-dropdown" id="filter-dropdown">
+                            <h4>Filter by Labels</h4>
+                            <div class="filter-labels-list">
+                                <label><input name="filter-label" type="checkbox" value="High" /> <span
+                                        class="label-badge label-high">High</span></label>
+                                <label><input name="filter-label" type="checkbox" value="Medium" /> <span
+                                        class="label-badge label-medium">Medium</span></label>
+                                <label><input name="filter-label" type="checkbox" value="Low" /> <span
+                                        class="label-badge label-low">Low</span></label>
+                                <label><input name="filter-label" type="checkbox" value="Feature" /> <span
+                                        class="label-badge label-feature">Feature</span></label>
+                                <label><input name="filter-label" type="checkbox" value="Design" /> <span
+                                        class="label-badge label-design">Design</span></label>
+                            </div>
+                            <!-- Clear all tags action -->
+                            <div class="filter-dropdown-footer">
+                                <button class="filter-clear-btn" id="clear-filters-btn">Clear All</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- 
+              COLUMN CANVAS:
+              - Houses all columns (lists) inside the active board.
+              - Standard behavior: Columns render horizontally, cards render vertically.
+              - Supports drop target event listeners.
+            -->
+            <!-- Kanban Boards Container Workspace: Stores all board canvas elements directly in the DOM -->
+            <div id="boards-container"
+                style="flex: 1; display: flex; width: 100%; overflow: hidden; position: relative;">
+                <!-- Dynamic board-canvas divs render here, one for each board -->
+                <!-- Zero Boards Empty State View: Shown when no board canvases are present in the DOM -->
+                <div class="empty-state" id="no-boards-view"
+                    style="display: none; flex-direction: column; flex: 1; align-items: center; justify-content: center; height: 100%;">
+                    <i class="fa-solid fa-folder-open"
+                        style="font-size: 50px; color: var(--text-muted); margin-bottom: 16px;"></i>
+                    <h2 style="font-size: 20px; font-weight: 700; margin-bottom: 8px; color: var(--text-primary);">
+                        Create Your First Board</h2>
+                    <p
+                        style="font-size: 14px; color: var(--text-secondary); margin-bottom: 20px; max-width: 380px; text-align: center; line-height: 1.5;">
+                        Get started by creating a board to organize your task columns, cards, checklist items, and tags.
+                    </p>
+                    <button class="board-btn" id="empty-state-add-board-btn" style="width: auto;">
+                        <i class="fa-solid fa-plus"></i> Create Board
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+    <!-- 
+      GLOBAL DIALOG MODALS OVERLAY:
+      - Fixed absolute container dimmed with backdrop filter blur to overlay focus items.
+      - Displays depending on toggled details or archive parameters.
+    -->
+    <div class="modal-overlay" id="modal-overlay">
+        <!-- 
+          1. CARD DETAILS VIEW MODAL:
+          - Displays metadata related to the activeCard reference.
+          - Features dynamic title changes, rich description, nested checklist sub-tasks, 
+            due date selector, labels configuration, and delete/archive actions.
+        -->
+        <div class="modal" id="card-details-modal">
+            <!-- Modal Header: Hosts the dynamic inline title input and close button -->
+            <div class="modal-header">
+                <input class="modal-title-input" id="modal-card-title" placeholder="Task Title" type="text" />
+                <button class="modal-close-btn" id="close-details-btn">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <!-- Modal Body Content Grid: Layout split between detail text input (left) and card options (right) -->
+            <div class="modal-body">
+                <!-- Left Details Area (Task details description and checklist sub-tasks) -->
+                <div style="display: flex; flex-direction: column; gap: 20px;">
+                    <!-- Task Description text area -->
+                    <div class="modal-section">
+                        <h4>Description</h4>
+                        <textarea class="modal-desc-textarea" id="modal-card-desc"
+                            placeholder="Add a detailed description for this task..."></textarea>
+                    </div>
+                    <!-- 
+                      Checklist Sub-Tasks Section:
+                      - Displays a visual progress bar indicating completion percentage.
+                      - Lists items with individual checkboxes and delete buttons.
+                      - Includes an input row to add new sub-tasks inline.
+                    -->
+                    <div class="modal-section">
+                        <h4>Sub-Tasks Checklist</h4>
+                        <!-- Checklist Progress Bar -->
+                        <div class="checklist-progress-container">
+                            <div class="progress-bar-wrapper">
+                                <div class="progress-bar-fill" id="checklist-progress-bar"></div>
+                            </div>
+                            <span class="progress-pct" id="checklist-progress-pct">0%</span>
+                        </div>
+                        <!-- List of Sub-Tasks: Populated via JavaScript dynamically -->
+                        <div class="checklist-items-list" id="modal-checklist-items">
+                            <!-- Checklist items render here -->
+                        </div>
+                        <!-- Form row to add new checklist sub-task item -->
+                        <div class="checklist-add-row">
+                            <input class="checklist-add-input" id="checklist-new-item-input"
+                                placeholder="Add checklist sub-task..." type="text" />
+                            <button class="checklist-add-btn" id="checklist-add-item-btn">Add</button>
+                        </div>
+                    </div>
+                </div>
+                <!-- Right Configuration Sidebar (due dates, label selectors, and actions) -->
+                <div class="modal-sidebar">
+                    <!-- Due Date Picker Input -->
+                    <div class="modal-section">
+                        <h4>Due Date</h4>
+                        <input class="modal-control-input" id="modal-card-due" type="date" />
+                    </div>
+                    <!-- 
+                      Labels Grid:
+                      - Toggles labels array values when individual checkboxes are checked/unchecked.
+                      - Uses the custom .label-toggle class hide raw input checkbox and style the badge instead.
+                    -->
+                    <div class="modal-section">
+                        <h4>Labels / Tags</h4>
+                        <div class="label-selector-grid">
+                            <label class="label-toggle">
+                                <input name="modal-label" type="checkbox" value="High" />
+                                <span class="label-badge label-high">High</span>
+                            </label>
+                            <label class="label-toggle">
+                                <input name="modal-label" type="checkbox" value="Medium" />
+                                <span class="label-badge label-medium">Medium</span>
+                            </label>
+                            <label class="label-toggle">
+                                <input name="modal-label" type="checkbox" value="Low" />
+                                <span class="label-badge label-low">Low</span>
+                            </label>
+                            <label class="label-toggle">
+                                <input name="modal-label" type="checkbox" value="Feature" />
+                                <span class="label-badge label-feature">Feature</span>
+                            </label>
+                            <label class="label-toggle">
+                                <input name="modal-label" type="checkbox" value="Design" />
+                                <span class="label-badge label-design">Design</span>
+                            </label>
+                        </div>
+                    </div>
+                    <!-- 
+                      Card Actions:
+                      - Archive Button: Sets card.archived status to true, removing it from main view boards.
+                      - Delete Button: Triggers confirm dialogue and removes card object permanently from active arrays.
+                    -->
+                    <div class="modal-section" style="margin-top: 10px;">
+                        <h4>Actions</h4>
+                        <button class="modal-control-btn" id="modal-archive-btn">
+                            <i class="fa-solid fa-box-archive"></i>
+                            <span id="modal-archive-text">Archive Card</span>
+                        </button>
+                        <button class="modal-control-btn danger" id="modal-delete-btn">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span>Delete Card</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <!-- Modal Footer: Triggers saving metadata and closing the overlay -->
+            <div class="modal-footer">
+                <button class="modal-control-btn accent" id="modal-save-btn">
+                    Save &amp; Close
+                </button>
+            </div>
+        </div>
+        <!-- 
+          2. GLOBAL ARCHIVES MODAL:
+          - Scans all lists across all boards to pull card objects where card.archived === true.
+          - Displays them with metadata showing their board and column origins.
+          - Exposes Restore buttons and Permanent Delete actions.
+        -->
+        <div class="modal" id="archive-modal" style="max-width: 500px;">
+            <div class="modal-header">
+                <h3>Archived Cards</h3>
+                <button class="modal-close-btn" id="close-archive-btn">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <!-- Scrollable list container of archived cards -->
+            <div class="modal-body" style="grid-template-columns: 1fr; padding: 20px;">
+                <div class="archive-list" id="archive-list-container">
+                    <!-- Dynamic archive items are appended here via renderArchiveList() -->
+                </div>
+            </div>
+            <!-- Modal Footer: Displays count summary and "Clear All" action -->
+            <div class="modal-footer" style="justify-content: space-between; align-items: center;">
+                <span id="archive-count" style="font-size: 13px; color: var(--text-muted);">0 cards archived</span>
+                <button class="modal-control-btn danger" id="clear-archive-btn" style="width: auto;">
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span>Clear All Permanently</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    <!-- 
+      3. LOGIN / GET STARTED SCREEN:
+      - Appears if there is no authenticated user session in localStorage.
+      - Blocks all access to the workspace header and container layouts using fixed coordinates.
+    -->
+
+    <!-- 4. GOOGLE ACCOUNT SELECTOR MODAL -->
+
+    <!-- Core App Logic: Script handles event triggers, state, storage sync, rendering, and drag-and-drop -->
+    <script src="script.js"></script>
+</body>
+
+</html>
